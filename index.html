@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Executivo de Despesas Logísticas & Gestão de Frota</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js 4.4.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Chart.js DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <!-- SheetJS for full Excel workbook processing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            corporate: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e293b',
+              850: '#172033',
+              900: '#0f172a',
+              950: '#080d1a',
+            },
+            accent: {
+              blue: '#2563eb',
+              teal: '#0d9488',
+              emerald: '#059669',
+              indigo: '#4f46e5',
+              amber: '#d97706',
+              rose: '#e11d48',
+              cyan: '#0891b2'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.04);
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.6);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(13, 148, 136, 0.7);
+    }
+
+    /* Card Elevation */
+    .executive-card {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .executive-card:hover {
+      border-color: rgba(13, 148, 136, 0.35);
+    }
+
+    /* 16:9 Widescreen container constraint */
+    @media (min-width: 1536px) {
+      .widescreen-frame {
+        max-width: 1760px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100/90 text-slate-800 dark:bg-corporate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased select-none">
+
+  <!-- TOP HEADER -->
+  <header class="bg-white dark:bg-corporate-900 border-b border-slate-200 dark:border-slate-800/90 sticky top-0 z-50 px-6 lg:px-10 py-4 transition-colors">
+    <div class="widescreen-frame flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Title & Branding -->
+      <div class="flex items-center gap-4">
+        <div class="w-11 h-11 rounded-lg bg-corporate-900 dark:bg-corporate-800 border border-slate-700/60 dark:border-slate-700 flex items-center justify-center text-teal-400 shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-3">
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              CONTROLADORIA DE OPERAÇÕES LOGÍSTICAS
+            </h1>
+            <span id="storageBadge" class="px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-slate-200 text-slate-800 dark:bg-corporate-800 dark:text-teal-300 border border-slate-300 dark:border-slate-700">
+              Base Persistida no Navegador
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            Demonstrativo Gerencial de Despesas com Frota, Manutenção, Peças e Insumos
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center flex-wrap gap-3">
+        
+        <!-- Period Tag -->
+        <div id="periodDisplay" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-corporate-850 text-slate-600 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700/80">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <span id="periodText">Competências: Junho &bull; Julho &bull; Agosto</span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white dark:bg-corporate-850 hover:bg-slate-50 dark:hover:bg-corporate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700/80 transition cursor-pointer shadow-sm">
+          <svg id="themeIconDark" class="w-4 h-4 text-slate-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="themeIconLight" class="w-4 h-4 text-slate-600 dark:hidden block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+          <span id="themeLabel">Modo Claro</span>
+        </button>
+
+        <!-- Import Excel -->
+        <label class="flex items-center gap-2 px-4 py-2 bg-corporate-800 hover:bg-corporate-700 dark:bg-teal-700 dark:hover:bg-teal-600 text-white text-xs font-semibold rounded-lg shadow-sm cursor-pointer transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span>Atualizar Base (Excel)</span>
+          <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" class="hidden" />
+        </label>
+
+        <!-- Reset to default data -->
+        <button onclick="restoreDefaultData()" title="Restaurar Base Auditada Original" class="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-corporate-850 hover:bg-slate-50 dark:hover:bg-corporate-800 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition shadow-sm">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Restaurar Padrão</span>
+        </button>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- FILTER CONTROLS BAR -->
+  <section class="px-6 lg:px-10 py-4 bg-white/70 dark:bg-corporate-900/60 border-b border-slate-200 dark:border-slate-800/80 transition-colors">
+    <div class="widescreen-frame grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      
+      <!-- Filter: Month -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Competência / Mês
+        </label>
+        <select id="filterMonth" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-corporate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none transition font-medium">
+          <option value="ALL">Todas as Competências</option>
+        </select>
+      </div>
+
+      <!-- Filter: Macro Nature -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Natureza Operacional
+        </label>
+        <select id="filterMacroType" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-corporate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none transition font-medium">
+          <option value="ALL">Todas as Naturezas</option>
+          <option value="MANUTENCAO_TOTAL">Manutenção Geral da Frota</option>
+          <option value="PECAS_ONLY">Peças de Reposição</option>
+          <option value="COMBUSTIVEL">Combustível (Óleo Diesel)</option>
+          <option value="ENCARGOS">Tributos & Seguros de Carga</option>
+          <option value="TECH">Telemetria & Rastreamento</option>
+        </select>
+      </div>
+
+      <!-- Filter: Supplier -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Fornecedor / Razão Social
+        </label>
+        <select id="filterSupplier" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-corporate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none transition font-medium">
+          <option value="ALL">Todos os Fornecedores</option>
+        </select>
+      </div>
+
+      <!-- Filter: Category -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Categoria Específica
+        </label>
+        <select id="filterCategory" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-corporate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none transition font-medium">
+          <option value="ALL">Todas as Categorias</option>
+        </select>
+      </div>
+
+      <!-- Search Input -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Localizar (Item, NF, Placa)
+        </label>
+        <div class="relative">
+          <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Digite para filtrar..." class="w-full bg-slate-50 dark:bg-corporate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-lg pl-9 pr-3 py-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none transition font-medium">
+          <svg class="w-4 h-4 absolute left-3 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- MAIN EXECUTIVE DASHBOARD (16:9 RATIO FIT) -->
+  <main class="flex-1 px-6 lg:px-10 py-6 space-y-6 widescreen-frame">
+
+    <!-- 5 EXECUTIVE KPI CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      
+      <!-- KPI 1: Despesa Total -->
+      <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Despesa Total</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-corporate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">100% Base</span>
+          </div>
+          <div id="kpiTotalGeral" class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight">
+            R$ 1.035.315,10
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            <span>Volume: <strong id="kpiCountRegistros" class="text-slate-800 dark:text-slate-200 font-mono">158</strong> notas</span>
+            <span id="kpiTicketMedio" class="text-slate-600 dark:text-slate-300 font-mono">Méd: R$ 6.552</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 dark:bg-corporate-800 h-1.5 rounded-full mt-3.5 overflow-hidden">
+          <div class="bg-slate-700 dark:bg-teal-500 h-full rounded-full" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Manutenção Geral -->
+      <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Manutenção da Frota</span>
+            <span id="kpiPctManutencaoBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">31,2% Share</span>
+          </div>
+          <div id="kpiTotalManutencao" class="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 font-mono tracking-tight">
+            R$ 323.035,92
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            <span>Peças, Serviços e Pneus</span>
+            <span id="kpiCountManutencao" class="font-mono text-slate-600 dark:text-slate-300">100 eventos</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 dark:bg-corporate-800 h-1.5 rounded-full mt-3.5 overflow-hidden">
+          <div id="kpiBarManutencao" class="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full" style="width: 31.2%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Peças de Reposição -->
+      <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Peças de Reposição</span>
+            <span id="kpiPctPecasBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">22,6% Total</span>
+          </div>
+          <div id="kpiTotalPecas" class="text-2xl font-extrabold text-amber-700 dark:text-amber-400 font-mono tracking-tight">
+            R$ 234.442,13
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            <span>72,6% da Manutenção</span>
+            <span class="font-mono text-slate-600 dark:text-slate-300">64 notas</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 dark:bg-corporate-800 h-1.5 rounded-full mt-3.5 overflow-hidden">
+          <div id="kpiBarPecas" class="bg-amber-600 dark:bg-amber-500 h-full rounded-full" style="width: 22.6%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 4: Combustível (Diesel) -->
+      <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Óleo Diesel</span>
+            <span id="kpiPctCombustivelBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">51,2% Total</span>
+          </div>
+          <div id="kpiTotalCombustivel" class="text-2xl font-extrabold text-rose-700 dark:text-rose-400 font-mono tracking-tight">
+            R$ 530.220,00
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            <span>Fornecimento Granel</span>
+            <span class="font-mono text-slate-600 dark:text-slate-300">11 carretas</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 dark:bg-corporate-800 h-1.5 rounded-full mt-3.5 overflow-hidden">
+          <div id="kpiBarCombustivel" class="bg-rose-600 dark:bg-rose-500 h-full rounded-full" style="width: 51.2%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 5: Maior Fornecedor Único -->
+      <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Principal Fornecedor</span>
+            <span id="kpiTopFornecedorPct" class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60">25,9% Share</span>
+          </div>
+          <div id="kpiTopFornecedorNome" class="text-lg font-bold text-slate-900 dark:text-white truncate" title="Mais Diesel Transportes">
+            Mais Diesel Transportes
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+            <span>Total Faturado:</span>
+            <span id="kpiTopFornecedorValor" class="font-mono font-bold text-teal-700 dark:text-teal-400">R$ 268.420,00</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 dark:bg-corporate-800 h-1.5 rounded-full mt-3.5 overflow-hidden">
+          <div id="kpiBarTopFornecedor" class="bg-teal-600 dark:bg-teal-500 h-full rounded-full" style="width: 25.9%"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECTION 1: EVOLUÇÃO TEMPORAL & COMPOSIÇÃO DE CUSTOS (SPACIOUS 16:9 GRID) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Chart 1: Evolução Mensal com Rótulos de Dados (Col 7) -->
+      <div class="lg:col-span-7 executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+          <div>
+            <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              Evolução Temporal das Despesas Operacionais
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Valores nominais e curva de tendência por competência mensal
+            </p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-teal-600 dark:bg-teal-500"></span>
+              <span>Total Mensal</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-1 rounded bg-slate-800 dark:bg-slate-200"></span>
+              <span>Tendência</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="h-80 relative w-full pt-2">
+          <canvas id="chartEvolucao"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Composição de Custos por Categoria (Col 5 - Limpo, Elegante & Sem Poluição) -->
+      <div class="lg:col-span-5 executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+          <div>
+            <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              Estrutura de Custos por Categoria
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Distribuição consolidada dos principais centros de custo
+            </p>
+          </div>
+          <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-corporate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            Pareto
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <!-- Donut Ring (Col 6) -->
+          <div class="md:col-span-6 h-64 relative flex items-center justify-center">
+            <canvas id="chartCategorias"></canvas>
+          </div>
+
+          <!-- Structured Executive Legend Table (Col 6) -->
+          <div class="md:col-span-6 space-y-2.5" id="categoryLegendContainer">
+            <!-- Dynamic Category Legend entries with bars -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECTION 2: TOP FORNECEDORES GERAIS & TOP PEÇAS (SPACIOUS 16:9 GRID) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Chart 3: Top Fornecedores Gerais (Col 6) -->
+      <div class="lg:col-span-6 executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+          <div>
+            <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              Principais Fornecedores &ndash; Faturamento Geral
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Concentração financeira por razão social e prestador de serviços
+            </p>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Top 6 Credores
+          </span>
+        </div>
+
+        <div class="h-80 relative w-full pt-2">
+          <canvas id="chartFornecedoresGeral"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Top Fornecedores de Peças e Molas (Col 6) -->
+      <div class="lg:col-span-6 executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+          <div>
+            <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+              Fornecedores de Peças de Reposição & Mecânica
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Distribuidores de componentes mecânicos, molas e materiais rodantes
+            </p>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Top 6 Peças
+          </span>
+        </div>
+
+        <div class="h-80 relative w-full pt-2">
+          <canvas id="chartFornecedoresPecas"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECTION 3: AUDITED ANALYTICAL DATA TABLE -->
+    <div class="executive-card bg-white dark:bg-corporate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+            Extrato Analítico de Lançamentos Auditados
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Registro detalhado dos comprovantes fiscais e ordens de despesa
+          </p>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Registros Filtrados:</span>
+          <span id="tableCountBadge" class="px-3 py-1 rounded-md font-mono font-bold bg-slate-100 text-slate-800 dark:bg-corporate-800 dark:text-teal-300 border border-slate-200 dark:border-slate-700">
+            158 / 158
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-100 dark:bg-corporate-850 text-slate-600 dark:text-slate-300 uppercase tracking-wider font-bold text-[10px] sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+            <tr>
+              <th class="py-3 px-4">Data</th>
+              <th class="py-3 px-4">Mês</th>
+              <th class="py-3 px-4">Placa / Identificação</th>
+              <th class="py-3 px-4">Razão Social / Fornecedor</th>
+              <th class="py-3 px-4">Descrição do Serviço ou Peça</th>
+              <th class="py-3 px-4">Categoria</th>
+              <th class="py-3 px-4">Nota Fiscal</th>
+              <th class="py-3 px-4 text-right">Valor Líquido</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 font-medium text-slate-700 dark:text-slate-200">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="py-4 px-6 lg:px-10 bg-white dark:bg-corporate-900 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400 transition-colors">
+    <div class="widescreen-frame flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="font-medium">Painel Executivo em Proporção 16:9 &bull; Controladoria e Gestão de Despesas Logísticas</p>
+      <div class="flex items-center gap-4">
+        <span>Auditoria de Cálculos: <strong class="text-slate-800 dark:text-slate-200 font-mono">100% Válida</strong></span>
+        <span id="footerTotal" class="text-teal-700 dark:text-teal-400 font-mono font-bold">Total: R$ 1.035.315,10</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    // Register ChartDataLabels plugin globally
+    Chart.register(ChartDataLabels);
+
+    // Initial Master Database of 158 audited records
+    const AUDITED_DEFAULT_RECORDS = [{"id": 1, "data": "2026-06-03", "mes": "Junho", "fornecedor": "GPragas Dedetização e Higienização", "fornecedor_raw": "GPRAGAS CONTROLADORIA E HIG. LTDA-NF- 0000148", "nf": "NF- 0000148", "servico": "SERV NOS CAMINHOES", "categoria": "Conformidade & Laudos", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1200.0}, {"id": 2, "data": "2026-06-03", "mes": "Junho", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIBUIDORA DE PEÇAS-NF- 000136526", "nf": "NF- 000136526", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 830.0}, {"id": 3, "data": "2026-06-03", "mes": "Junho", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIBUIDORA DE PEÇAS-NF- 000136524", "nf": "NF- 000136524", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2998.0}, {"id": 4, "data": "2026-06-03", "mes": "Junho", "fornecedor": "Alvos Monitoramento e Soluções", "fornecedor_raw": "ALVOS MONITORAMENTO E SOLUÇÕES DE TEC.-NF-434", "nf": "NF-434", "servico": "RASTREAMENTO VEICULOS", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1677.9}, {"id": 5, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Ailton Diesel Oficina Mecânica", "fornecedor_raw": "AILTON DIESEL LTDA-NF-162", "nf": "NF-162", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1115.0}, {"id": 6, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Nordeste Tacógrafo", "fornecedor_raw": "NORDESTE TACOGRAFO LTDA-NF-235", "nf": "NF-235", "servico": "SERVIÇO DE AFERIÇÃO TACOGRAFO", "categoria": "Conformidade & Laudos", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 470.09}, {"id": 7, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Nordeste Tacógrafo", "fornecedor_raw": "NORDESTE TACOGRAFO LTDA-NF-236", "nf": "NF-236", "servico": "SERVIÇO DE AFERIÇÃO TACOGRAFO", "categoria": "Conformidade & Laudos", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 470.09}, {"id": 8, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Nordeste Tacógrafo", "fornecedor_raw": "NORDESTE TACGRAFO LTDA-NF-223", "nf": "NF-223", "servico": "SERVIÇO DE AFERIÇÃO TACOGRAFO", "categoria": "Conformidade & Laudos", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 470.09}, {"id": 9, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Gil Baterias e Radiadores", "fornecedor_raw": "GIL BATERIA E RADIADORES- FRIJACUIPE", "nf": "-", "servico": "BORDOS DE BATERIAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 400.0}, {"id": 10, "data": "2026-06-05", "mes": "Junho", "fornecedor": "Gil Baterias e Radiadores", "fornecedor_raw": "GIL BATERIA E RADIADORES- FRIJACUIPE", "nf": "-", "servico": "SERVIDO RADIADOR", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 200.0}, {"id": 11, "data": "2026-06-06", "mes": "Junho", "fornecedor": "Bradesco Seguros", "fornecedor_raw": "BRADESCO AUTO - FRIJACUIPE- PARCELA 09/10", "nf": "-", "servico": "SEGURO BRADESCO", "categoria": "Seguros & Riscos", "macro_tipo": "Seguros", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1379.61}, {"id": 12, "data": "2026-06-08", "mes": "Junho", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS DE PROD. -NF - 004950", "nf": "NF - 004950", "servico": "OLEO DIESEL S10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 0.0}, {"id": 13, "data": "2026-06-09", "mes": "Junho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS-NF-000291678", "nf": "NF-000291678", "servico": "TESTE KIT CONTROLE", "categoria": "Outras Despesas", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 183.82}, {"id": 14, "data": "2026-06-09", "mes": "Junho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS-NF-2026000003161", "nf": "NF-2026000003161", "servico": "INSTALAÇÃO ELETRICA", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1470.0}, {"id": 15, "data": "2026-06-10", "mes": "Junho", "fornecedor": "BB Seguro Auto", "fornecedor_raw": "BB SEGURO AUTO - FRIJACUIPE", "nf": "-", "servico": "SEGURO DA FROTA", "categoria": "Seguros & Riscos", "macro_tipo": "Seguros", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 79940.5}, {"id": 16, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Reinan Vitor Cana Brasil", "fornecedor_raw": "REINAN VITOR CANA BRASIL-NF-30787626", "nf": "NF-30787626", "servico": "PRODUTOS DIVERSOS", "categoria": "Outras Despesas", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1532.5}, {"id": 17, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Top Molas Truck Service", "fornecedor_raw": "TOP MOLAS TRUCK SERVICE-NF-2026000002295", "nf": "NF-2026000002295", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2310.0}, {"id": 18, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS-NF- 000.094.689", "nf": "NF- 000.094.689", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 5442.3}, {"id": 19, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS-NF- 000.094.899", "nf": "NF- 000.094.899", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 937.91}, {"id": 20, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Top Molas Truck Service", "fornecedor_raw": "TOP MOLAS TRUCK SERVICE-NF-2257", "nf": "NF-2257", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2910.0}, {"id": 21, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF-1748", "nf": "NF-1748", "servico": "SERVIÇO DE RASTREAMENTO E MONITOR", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1142.28}, {"id": 22, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COM E SERVIÇO DE PECAS-NF-000.094.879", "nf": "NF-000.094.879", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2426.58}, {"id": 23, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF-00001770", "nf": "NF-00001770", "servico": "INSTALAÇÃO DA STARLINK", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2000.0}, {"id": 24, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER-NF-000000037", "nf": "NF-000000037", "servico": "KIT REPARO DIREÇÃO", "categoria": "Outras Despesas", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1260.0}, {"id": 25, "data": "2026-06-12", "mes": "Junho", "fornecedor": "Josiel Bispo de Oliveira", "fornecedor_raw": "JOSIEL BISPO DE OLIVEIRA -NF- 47", "nf": "NF- 47", "servico": "SERVIÇO DE SOLDA", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 800.0}, {"id": 26, "data": "2026-06-15", "mes": "Junho", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIB. DE PEÇAS-NF-000137365", "nf": "NF-000137365", "servico": "FECHADURA/RETROVISOR", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1204.26}, {"id": 27, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEND. NF-509980", "nf": "NF-509980", "servico": "PNEUS", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2890.0}, {"id": 28, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Meyor's do Brasil", "fornecedor_raw": "MEYOR S DO BRASIL LTDA-NF- 000149676", "nf": "NF- 000149676", "servico": "PRODUT DE LIMPEZA LAVO JATO", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4231.19}, {"id": 29, "data": "2026-06-15", "mes": "Junho", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIB. DE PEÇAS-NF-000136919", "nf": "NF-000136919", "servico": "FILTRO SEPARADOR AGUA", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 704.0}, {"id": 30, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEND. NF-318175", "nf": "NF-318175", "servico": "CONECTOR/TUBO", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 195.0}, {"id": 31, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Ailton Diesel Oficina Mecânica", "fornecedor_raw": "AILTON DIESEL LTDA-NF-1378 E NF 0000173", "nf": "NF-1378 E", "servico": "PECAS/SERVIÇO", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 46251.0}, {"id": 32, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Ailton Diesel Oficina Mecânica", "fornecedor_raw": "AILTON DIESEL LTDA-NF-1379 E NF 0000174", "nf": "NF-1379 E", "servico": "PECAS/SERVIÇO", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 21151.5}, {"id": 33, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Ailton Diesel Oficina Mecânica", "fornecedor_raw": "AILTON DIESEL LTDA-NF- 1380 E NF 0000175", "nf": "NF- 1380 E", "servico": "PECAS/SERVIÇO", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6150.0}, {"id": 34, "data": "2026-06-15", "mes": "Junho", "fornecedor": "Transp. Diesel Cavalo Marinho", "fornecedor_raw": "TRANSP. DE DIESEL CAVALO MARINHO-NF-000.259.197", "nf": "NF-000.259.197", "servico": "OLEO DIESEL S10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 0.0}, {"id": 35, "data": "2026-06-15", "mes": "Junho", "fornecedor": "CVP Comércio de Vidros e Peças", "fornecedor_raw": "CVP CM DE VIDROS E PEÇAS P/AUTOS-NF- 79660", "nf": "NF- 79660", "servico": "RETROVISOR", "categoria": "Vidros & Acessórios", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 883.15}, {"id": 36, "data": "2026-06-18", "mes": "Junho", "fornecedor": "Dunax Lubrificantes", "fornecedor_raw": "DUNAX LUBRIFICANTES LTDA-NF- 20987", "nf": "NF- 20987", "servico": "ARLA 30 A GRANEL", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1775.5}, {"id": 37, "data": "2026-06-18", "mes": "Junho", "fornecedor": "Jacuípe Auto Peças", "fornecedor_raw": "JACUIPE AUTO PECAS -NF- 000.000..683", "nf": "NF- 000.000..683", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2741.5}, {"id": 38, "data": "2026-06-22", "mes": "Junho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEDIMENTOS-NF-318599", "nf": "NF-318599", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 240.0}, {"id": 39, "data": "2026-06-22", "mes": "Junho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEDIMENTOS-NF-318632", "nf": "NF-318632", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2448.0}, {"id": 40, "data": "2026-06-22", "mes": "Junho", "fornecedor": "Lucas Oliveira Miranda", "fornecedor_raw": "LUCAS OLIVEIRA MIRANDA -NF-000.002.806", "nf": "NF-000.002.806", "servico": "SENSOR", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 370.0}, {"id": 41, "data": "2026-06-22", "mes": "Junho", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS DE PROD. -NF - 004974", "nf": "NF - 004974", "servico": "OLEO DIESEL S10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 0.0}, {"id": 42, "data": "2026-06-23", "mes": "Junho", "fornecedor": "Volvo do Brasil Veículos", "fornecedor_raw": "MATRIZ VOLVO DO BRASIL VEICULO-NF-273579", "nf": "NF-273579", "servico": "PLANO DE SERVIÇOS", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 681.75}, {"id": 43, "data": "2026-06-23", "mes": "Junho", "fornecedor": "Telerisco Gerenciamento de Risco", "fornecedor_raw": "TELERISCO -NF- 864", "nf": "NF- 864", "servico": "SEGURO DE CARGAS", "categoria": "Seguros & Riscos", "macro_tipo": "Seguros", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 812.15}, {"id": 44, "data": "2026-06-25", "mes": "Junho", "fornecedor": "Rubens Martins Gomes", "fornecedor_raw": "RUBENS MARTINS GOMES-NFS- 5 E 6", "nf": "NFS- 5 E 6", "servico": "SERVICO MECANICO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1520.0}, {"id": 45, "data": "2026-06-25", "mes": "Junho", "fornecedor": "TLS Comércio de Peças", "fornecedor_raw": "TLS COMERCIO DE PECAS LTDA-NFS- 6,7 E 9", "nf": "NFS- 6,7 E 9", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 10015.96}, {"id": 46, "data": "2026-06-29", "mes": "Junho", "fornecedor": "WL Molas e Mecânica", "fornecedor_raw": "WL MOLAS E MECANICA LTDA-NF-000.001.821", "nf": "NF-000.001.821", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 7773.0}, {"id": 47, "data": "2026-06-29", "mes": "Junho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS-NF-000.095.152", "nf": "NF-000.095.152", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 142.17}, {"id": 48, "data": "2026-06-29", "mes": "Junho", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER-NF-000000041", "nf": "NF-000000041", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 90.0}, {"id": 49, "data": "2026-06-29", "mes": "Junho", "fornecedor": "TMP Comércio de Peças Automotivas", "fornecedor_raw": "TMP COMERCO DE PEÇAS AUTOMOTIVAS-NF-25391", "nf": "NF-25391", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1025.0}, {"id": 50, "data": "2026-06-29", "mes": "Junho", "fornecedor": "João Ítalo (Manut. Baú)", "fornecedor_raw": "JOAO ITALO OLIVEIRA CERQUEIRA-NF-33", "nf": "NF-33", "servico": "MANUTENÇÃO BAU REFRIGERADO", "categoria": "Refrigeração & Baú", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1050.0}, {"id": 51, "data": "2026-07-01", "mes": "Julho", "fornecedor": "A L Comércio e Serviços de Molas", "fornecedor_raw": "A L COMERCIO E SERV. DE MOLAS-NF- 000.025.865", "nf": "NF- 000.025.865", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 5686.2}, {"id": 52, "data": "2026-07-01", "mes": "Julho", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS. DE PROD.PERIGOSOS-NF-004988", "nf": "NF-004988", "servico": "OLEO DIESEL S 10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 66000.0}, {"id": 53, "data": "2026-07-03", "mes": "Julho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS-NF-000.095.327", "nf": "NF-000.095.327", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 397.48}, {"id": 54, "data": "2026-07-03", "mes": "Julho", "fornecedor": "WL Molas e Mecânica", "fornecedor_raw": "WL MOLAS E MECANICA-NF-000.001.854", "nf": "NF-000.001.854", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3100.0}, {"id": 55, "data": "2026-07-03", "mes": "Julho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA - NF-1780", "nf": "NF-1780", "servico": "IMPLANTAÇÃO STARLINK", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2000.0}, {"id": 56, "data": "2026-07-03", "mes": "Julho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA - NF-1779", "nf": "NF-1779", "servico": "MENSALIDADE", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 900.0}, {"id": 57, "data": "2026-07-03", "mes": "Julho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA -NF- 1781", "nf": "NF- 1781", "servico": "IMPLANTAÇÃO RASTREADOR", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 220.0}, {"id": 58, "data": "2026-07-07", "mes": "Julho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS-NF-000.095.392", "nf": "NF-000.095.392", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGIDTICA", "valor": 1208.88}, {"id": 59, "data": "2026-07-07", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEND. LTDA-NF-319065", "nf": "NF-319065", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 134.0}, {"id": 60, "data": "2026-07-07", "mes": "Julho", "fornecedor": "Irrigavolt Materiais de Construção", "fornecedor_raw": "IRRIGAVOLT MATERIAIS DE CONSTRUÇÃO-NF-000.000.290", "nf": "NF-000.000.290", "servico": "MATERIAIS  MONITORAMENTO CARROS", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1855.7}, {"id": 61, "data": "2026-07-07", "mes": "Julho", "fornecedor": "Caio Peças e Locação", "fornecedor_raw": "CAIO PECAS E LOCAÇÃO DE VEICULO-NF-000.000..328", "nf": "NF-000.000..328", "servico": "BATERIA TUDOR", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1700.0}, {"id": 62, "data": "2026-07-08", "mes": "Julho", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS. DE PROD.PERIGOSOS-NF-005004", "nf": "NF-005004", "servico": "OLEO DIESEL S 10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 66000.0}, {"id": 63, "data": "2026-07-09", "mes": "Julho", "fornecedor": "Thermovall Refrigeração Industrial", "fornecedor_raw": "THERMOVALL REFREIGERAÇÃO  INDUSTRIAL LTDA-NF-31.245", "nf": "NF-31.245", "servico": "PEÇAS", "categoria": "Refrigeração & Baú", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4969.46}, {"id": 64, "data": "2026-07-09", "mes": "Julho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS DE PEÇAS-NF-095.452", "nf": "NF-095.452", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1330.66}, {"id": 65, "data": "2026-07-09", "mes": "Julho", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER LTDA-NF-000050", "nf": "NF-000050", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4447.84}, {"id": 66, "data": "2026-07-10", "mes": "Julho", "fornecedor": "Dunax Lubrificantes", "fornecedor_raw": "DUNAX LUFRIFICANTES LTDA-NF- 21077", "nf": "NF- 21077", "servico": "ARLA 32 A GRANEL", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1457.5}, {"id": 67, "data": "2026-07-10", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA-NF-74481", "nf": "NF-74481", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3491.26}, {"id": 68, "data": "2026-07-10", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA-NF342301", "nf": "NF342301", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 5683.49}, {"id": 69, "data": "2026-07-10", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA-NF-342542", "nf": "NF-342542", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 693.28}, {"id": 70, "data": "2026-07-10", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA-NF-74555", "nf": "NF-74555", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1470.0}, {"id": 71, "data": "2026-07-14", "mes": "Julho", "fornecedor": "Thermovall Refrigeração Industrial", "fornecedor_raw": "THERMOVALL REFRIG.  INDUSTRIAL LTDA-NF-31.245 E NF- 522", "nf": "NF-31.245 E", "servico": "SERVIÇO DE INSTALAÇAO DE EQUIPAMENTOS", "categoria": "Refrigeração & Baú", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6083.46}, {"id": 72, "data": "2026-07-14", "mes": "Julho", "fornecedor": "Telerisco Gerenciamento de Risco", "fornecedor_raw": "TELERISCO- INFORM. INTEGRADAS DE RISCO -NF- 00507720", "nf": "NF- 00507720", "servico": "SEGURO DE CARGAS", "categoria": "Seguros & Riscos", "macro_tipo": "Seguros", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 408.08}, {"id": 73, "data": "2026-07-14", "mes": "Julho", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF- 1810", "nf": "NF- 1810", "servico": "MONITORAMENTO DOS CARROS", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1225.1}, {"id": 74, "data": "2026-07-15", "mes": "Julho", "fornecedor": "Transp. Diesel Cavalo Marinho", "fornecedor_raw": "TRANSP. DE DIESEL CAVALO MARINHO LTDA-NF-000.260.783", "nf": "NF-000.260.783", "servico": "OLEO DIESEL S 10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 64000.0}, {"id": 75, "data": "2026-07-15", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEND. LTDA-NF-319480", "nf": "NF-319480", "servico": "OLEO MOTOR", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2260.0}, {"id": 76, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Cordeiro e Oliveira Suprimentos", "fornecedor_raw": "CORDEIRO E OLIVEIRA SUPRIMENTOS LTDA", "nf": "-", "servico": "PASTA REGISTRADORA", "categoria": "Outras Despesas", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 505.5}, {"id": 77, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS DE PEÇAS-NF-095.468", "nf": "NF-095.468", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1384.35}, {"id": 78, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Top Molas Truck Service", "fornecedor_raw": "TOP MOLAS GESTAO DE SERVIÇO -NF-2026000002736", "nf": "NF-2026000002736", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 210.0}, {"id": 79, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPRED. LTDA-NF-319805", "nf": "NF-319805", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2080.0}, {"id": 80, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPRED. LTDA-NF- 319909", "nf": "NF- 319909", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1476.0}, {"id": 81, "data": "2026-07-18", "mes": "Julho", "fornecedor": "Caio Peças e Locação", "fornecedor_raw": "CAIO PECAS E LOCAÇÃO DE VEICULO-NF-000.000..338", "nf": "NF-000.000..338", "servico": "BATERIA", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2200.0}, {"id": 82, "data": "2026-07-21", "mes": "Julho", "fornecedor": "Volvo do Brasil Veículos", "fornecedor_raw": "MATRIZ VOLVO DO BRASIL -NF 281221", "nf": "NF 281221", "servico": "PLANO DE SERVIÇOS", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1256.71}, {"id": 83, "data": "2026-07-21", "mes": "Julho", "fornecedor": "Volvo do Brasil Veículos", "fornecedor_raw": "MATRIZ VOLVO DO BRASIL -NF 314103", "nf": "NF 314103", "servico": "PLANO DE SERVIÇOS", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 681.75}, {"id": 84, "data": "2026-07-21", "mes": "Julho", "fornecedor": "TMP Comércio de Peças Automotivas", "fornecedor_raw": "TMP COMERCIO DE PEÇAS AUTOMOTIVAS LTDA-NF-26224", "nf": "NF-26224", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1032.5}, {"id": 85, "data": "2026-07-21", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREEND. LTDA-NF-319638", "nf": "NF-319638", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4930.0}, {"id": 86, "data": "2026-07-22", "mes": "Julho", "fornecedor": "CVP Comércio de Vidros e Peças", "fornecedor_raw": "CVP COM DE VIDROS E PEÇAS - NF-80339", "nf": "NF-80339", "servico": "VIDRO", "categoria": "Vidros & Acessórios", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 550.0}, {"id": 87, "data": "2026-07-22", "mes": "Julho", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIBUIDORA DE PEÇAS-NF-000139629", "nf": "NF-000139629", "servico": "MAQUINA VIDRO ELETRICA", "categoria": "Vidros & Acessórios", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 398.0}, {"id": 88, "data": "2026-07-22", "mes": "Julho", "fornecedor": "Extrela Transportador", "fornecedor_raw": "EXTRELA TRANSPORTADOR -NF-000.104.371", "nf": "NF-000.104.371", "servico": "OLEO DIESEL S 10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 68800.0}, {"id": 89, "data": "2026-07-22", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREENIMENTOS -NF- 320120", "nf": "NF- 320120", "servico": "ARLA", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1284.0}, {"id": 90, "data": "2026-07-22", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA-NF-000294511", "nf": "NF-000294511", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4011.63}, {"id": 91, "data": "2026-07-22", "mes": "Julho", "fornecedor": "Caio Peças e Locação", "fornecedor_raw": "CAIO PEÇAS E LOCAÇÃO DE VEICULOS -NF- 000.000.337", "nf": "NF- 000.000.337", "servico": "BATERIA", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2200.0}, {"id": 92, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Riachão Pneus", "fornecedor_raw": "RIACHAO PNEUS LTDA- NF-12", "nf": "NF-12", "servico": "SERVIÇO", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1205.0}, {"id": 93, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Riachão Pneus", "fornecedor_raw": "RIACHAO PNEUS LTDA- NF-000.001.661", "nf": "NF-000.001.661", "servico": "PNEUS", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 8331.0}, {"id": 94, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER LTDA-NF-000068", "nf": "NF-000068", "servico": "KIT ALINHAMENTO", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 90.0}, {"id": 95, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERCIO E SERVIÇOS DE PEÇAS-NF-095.956", "nf": "NF-095.956", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 530.0}, {"id": 96, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA LTDA-NF- 2026004631", "nf": "NF- 2026004631", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 686.0}, {"id": 97, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA LTDA-NF- 000294570", "nf": "NF- 000294570", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3216.8}, {"id": 98, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Dunax Lubrificantes", "fornecedor_raw": "DUNAX LUFRIFICANTES LTDA-NF- 21262", "nf": "NF- 21262", "servico": "ARALA 32", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2504.25}, {"id": 99, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Brazmax Comércio de Produtos", "fornecedor_raw": "BRAZMAX COMERC. DE PRODUTOS-NF- 000248830", "nf": "NF- 000248830", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1919.6}, {"id": 100, "data": "2026-07-23", "mes": "Julho", "fornecedor": "Reinan Vitor Cana Brasil", "fornecedor_raw": "REINAN VITOR CANA BRASIL DA SILVA -NF- 36861626", "nf": "NF- 36861626", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 130.0}, {"id": 101, "data": "2026-07-25", "mes": "Julho", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS. DE PROD.PERIGOSOS-NF-005051", "nf": "NF-005051", "servico": "OLEO DIESEL S 10", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 71800.0}, {"id": 102, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Volvo do Brasil Veículos", "fornecedor_raw": "MATRIZ VOLVO DO BRASIL -NF - 335082", "nf": "NF - 335082", "servico": "PLANOS DE SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1256.71}, {"id": 103, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Alvos Monitoramento e Soluções", "fornecedor_raw": "ALVOS MONITORAMENTO E SOLUCOES-NF-0000612", "nf": "NF-0000612", "servico": "MONITORAMENTO E RASTREMENTO VEICULOS", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1677.9}, {"id": 104, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERIAIS LTDA-NF-293097", "nf": "NF-293097", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6503.87}, {"id": 105, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS BAHIA LTDA-NF-293262", "nf": "NF-293262", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4582.01}, {"id": 106, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS -NF- 3976", "nf": "NF- 3976", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1995.1}, {"id": 107, "data": "2026-07-30", "mes": "Julho", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMRCIAIS -NF-3889", "nf": "NF-3889", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1911.0}, {"id": 108, "data": "2026-07-31", "mes": "Julho", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E E MPREENDIMENTOS-NF-320447", "nf": "NF-320447", "servico": "FECHADURA CAMINHAO", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 405.0}, {"id": 109, "data": "2026-08-03", "mes": "Agosto", "fornecedor": "Reinan Vitor Cana Brasil", "fornecedor_raw": "REINAN VITOR CANA BRASIL DA SILVA-NF-16707726", "nf": "NF-16707726", "servico": "PEÇAS -CHICO ELETRICISTA", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 524.0}, {"id": 110, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIBUIDORA DE PEÇAS- NF-000140397", "nf": "NF-000140397", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2265.8}, {"id": 111, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREED. -NF- 320349", "nf": "NF- 320349", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2100.0}, {"id": 112, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Minas Pneus Oficina Automotiva", "fornecedor_raw": "MINAS PNEUS OFICINA AUTOMOTIVA-NF- 000.040.418", "nf": "NF- 000.040.418", "servico": "PNEUS", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6392.0}, {"id": 113, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 360.26}, {"id": 114, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 5027.02}, {"id": 115, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6600.05}, {"id": 116, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4236.25}, {"id": 117, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4572.0}, {"id": 118, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 11909.6}, {"id": 119, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 4098.37}, {"id": 120, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 9479.43}, {"id": 121, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3947.27}, {"id": 122, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Detran / Sefaz (IPVA & Licenciamento)", "fornecedor_raw": "LICENCIAMENTO COTA ÚNICA ATUAL  IPVA-FRIJACUIPE", "nf": "-", "servico": "IPVA CAMINHAO", "categoria": "Impostos & IPVA", "macro_tipo": "Tributário", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 5469.37}, {"id": 123, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Mais Diesel Transportes", "fornecedor_raw": "MAIS DIESEL TRANS DE PROD. PERIGOSOS-NF-005068", "nf": "NF-005068", "servico": "OLEO DIESEL", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 64620.0}, {"id": 124, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "Meyor's do Brasil", "fornecedor_raw": "MEYOR S DO BRASIL LTDA-NF-000152718", "nf": "NF-000152718", "servico": "PROD. LIMPEZA LAVA JATO", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3902.85}, {"id": 125, "data": "2026-08-05", "mes": "Agosto", "fornecedor": "CVP Comércio de Vidros e Peças", "fornecedor_raw": "CVP COM.DE VIDROS E PEÇAS P/AUTO LTDA-NF-80767", "nf": "NF-80767", "servico": "LENTE RETROVISOR", "categoria": "Vidros & Acessórios", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 293.25}, {"id": 126, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF- 1851", "nf": "NF- 1851", "servico": "INSTALAÇÃO DOIS RASTREADORES", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 440.0}, {"id": 127, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA- NF-1871", "nf": "NF-1871", "servico": "MENSALIDADE MONITORAMETO", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1280.3}, {"id": 128, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF-1852", "nf": "NF-1852", "servico": "IMPLATAÇÃO STARLINK VEIC. PJW2666", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "PJW2666", "setor": "LOGISTICA", "valor": 1000.0}, {"id": 129, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Planetis Tecnologia", "fornecedor_raw": "PLANETIS LTDA-NF-1853", "nf": "NF-1853", "servico": "MENSALIDADE 6 STARLINK", "categoria": "Rastreamento & Telecom", "macro_tipo": "Tecnologia", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 900.0}, {"id": 130, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Top Molas Truck Service", "fornecedor_raw": "TOP MOLAS LTDA-NF-0003087", "nf": "NF-0003087", "servico": "SERVIÇO MAN", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1010.0}, {"id": 131, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS LTDA-NF-000294570", "nf": "NF-000294570", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 3216.8}, {"id": 132, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS LTDA-NF-2026000004631", "nf": "NF-2026000004631", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 686.0}, {"id": 133, "data": "2026-08-06", "mes": "Agosto", "fornecedor": "GPragas Dedetização e Higienização", "fornecedor_raw": "GPRAGAS CONTROLADORIA E HIGIENIZAÇÃO-NF- 196", "nf": "NF- 196", "servico": "DEDETIZAÇÃO CAMINHOES", "categoria": "Conformidade & Laudos", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1200.0}, {"id": 134, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER LTDA-NF-0000064", "nf": "NF-0000064", "servico": "PEÇAS VEICULO RDQ6045", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "RDQ6045", "setor": "LOGISTICA", "valor": 3406.11}, {"id": 135, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER LTDA-NF-0000065", "nf": "NF-0000065", "servico": "PECAS VEICULO RDQ6045", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "RDQ6045", "setor": "LOGISTICA", "valor": 21128.21}, {"id": 136, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK CENTER LTDA-NF-0000063", "nf": "NF-0000063", "servico": "SERVIÇO VEICULO RDQ6045", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "RDQ6045", "setor": "LOGISTICA", "valor": 6664.3}, {"id": 137, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Bravo Caminhões e Empreendimentos", "fornecedor_raw": "BRAVO CAMINHOES E EMPREED. -NF- 321143", "nf": "NF- 321143", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 790.0}, {"id": 138, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS -NF- 000294747", "nf": "NF- 000294747", "servico": "PECAS VEICULO SKP1142", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "SKP1142", "setor": "LOGISTICA", "valor": 2648.58}, {"id": 139, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS-NF- 2026000004752", "nf": "NF- 2026000004752", "servico": "PECAS VEICULO SKP1142", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "SKP1142", "setor": "LOGISTICA", "valor": 2156.0}, {"id": 140, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Reinan Vitor Cana Brasil", "fornecedor_raw": "REINAN VITOR CANA BRASIL DA SILVA-NF-44056626", "nf": "NF-44056626", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 557.2}, {"id": 141, "data": "2026-08-10", "mes": "Agosto", "fornecedor": "Gil Baterias e Radiadores", "fornecedor_raw": "GIDIVALDO GOMES PASSOS (GIL BATERIA)", "nf": "-", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 500.0}, {"id": 142, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Volvo do Brasil Veículos", "fornecedor_raw": "VOLVO DO BRASIL VEICULOS LTDA-NF-335082", "nf": "NF-335082", "servico": "PLANO D SERVIÇOS", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1256.71}, {"id": 143, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Top Molas Truck Service", "fornecedor_raw": "TOP MOLAS LTDA-NF- 2026000003290", "nf": "NF- 2026000003290", "servico": "SERVIÇO", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 285.0}, {"id": 144, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Clara Molas Comércio e Serviços", "fornecedor_raw": "CLARA MOLAS COMERC. E SERVIÇOS DE PECAS -NF- 000.096.601", "nf": "NF- 000.096.601", "servico": "PECAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1090.93}, {"id": 145, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Telerisco Gerenciamento de Risco", "fornecedor_raw": "TELERISCO - INFORMAÇÕES INTEGRADAS DE RISCOS -NF- 00514890", "nf": "NF- 00514890", "servico": "SEGURO DE CARGAS", "categoria": "Seguros & Riscos", "macro_tipo": "Seguros", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 142.66}, {"id": 146, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK LTDA", "nf": "-", "servico": "PEÇAS VEICULO QDT3F37", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "QDT3F37", "setor": "LOGISTICA", "valor": 3300.0}, {"id": 147, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS -NF-2026000005184", "nf": "NF-2026000005184", "servico": "SERVICO VEICULO SKN6C61", "categoria": "Serviços Mecânicos", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "SKN6C61", "setor": "LOGISTICA", "valor": 3675.0}, {"id": 148, "data": "2026-08-13", "mes": "Agosto", "fornecedor": "Nordeste Guinchos e Locações", "fornecedor_raw": "NORDESTE GUINCHOS E LOCAÇOES LTDA-NF-0001342", "nf": "NF-0001342", "servico": "GUINCHO CAMINHAO BAU PLACA OZV1D97", "categoria": "Refrigeração & Baú", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "OZV1D97", "setor": "LOGISTICA", "valor": 1800.0}, {"id": 149, "data": "2026-08-14", "mes": "Agosto", "fornecedor": "Rodobens Veículos Comerciais", "fornecedor_raw": "RODOBENS VEICULOS COMERCIAIS LTDA- NF- 000295358", "nf": "NF- 000295358", "servico": "FAROL DE NEBLINA", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 959.67}, {"id": 150, "data": "2026-08-14", "mes": "Agosto", "fornecedor": "Minas Pneus Oficina Automotiva", "fornecedor_raw": "MINAS PNEUS OFICINA AUTOMOTIVA-NF- 000.040.512", "nf": "NF- 000.040.512", "servico": "PNEUS", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 15104.0}, {"id": 151, "data": "2026-08-14", "mes": "Agosto", "fornecedor": "NRD Nordeste Distribuidora de Peças", "fornecedor_raw": "NRD NORDESTE DISTRIBUIDORA DE PEÇAS- NF-000141130", "nf": "NF-000141130", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 1398.0}, {"id": 152, "data": "2026-08-14", "mes": "Agosto", "fornecedor": "Transp. Diesel Cavalo Marinho", "fornecedor_raw": "TRANSP. DE DIESEL CAVALO MARINHO LTDA-NF- 000.262.791", "nf": "NF- 000.262.791", "servico": "OLEO DIESEL", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 65000.0}, {"id": 153, "data": "2026-08-15", "mes": "Agosto", "fornecedor": "Transp. Diesel Cavalo Marinho", "fornecedor_raw": "TRANSP. DE DIESEL CAVALO MARINHO LTDA-NF- 000.263.271", "nf": "NF- 000.263.271", "servico": "OLEO DIESEL", "categoria": "Combustível (Diesel)", "macro_tipo": "Operacional", "is_manutencao": false, "is_pecas": false, "is_combustivel": true, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 64000.0}, {"id": 154, "data": "2026-08-15", "mes": "Agosto", "fornecedor": "Dunax Lubrificantes", "fornecedor_raw": "DUNAX LUBRIFICANTES ÇLTDA-NF-21400", "nf": "NF-21400", "servico": "ARLA 32", "categoria": "Arla 32 & Lubrificantes", "macro_tipo": "Insumos", "is_manutencao": false, "is_pecas": false, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 2650.0}, {"id": 155, "data": "2026-08-17", "mes": "Agosto", "fornecedor": "Jacuípe Auto Peças", "fornecedor_raw": "JACUIPE AUTO PEÇAS- NF- 000.000.693", "nf": "NF- 000.000.693", "servico": "PEÇAS", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "FROTA GERAL", "setor": "LOGISTICA", "valor": 6035.0}, {"id": 156, "data": "2026-07-21", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK LTDA-NF- 74", "nf": "NF- 74", "servico": "TROCA DO KITE DE EMBREAGEM", "categoria": "Peças de Reposição", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": true, "is_combustivel": false, "placa": "RDQ-6D45", "setor": "LOGISTICA", "valor": 5264.8}, {"id": 157, "data": "2026-08-03", "mes": "Agosto", "fornecedor": "Feira Auto Parts Truck Center", "fornecedor_raw": "FEIRA AUTO PARTS TRUCK LTDA-NF- 89", "nf": "NF- 89", "servico": "ALINHAMENTO E BALANCEAMENTO", "categoria": "Pneus & Geometria", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "SKN-6C21", "setor": "LOGISTICA", "valor": 2968.44}, {"id": 158, "data": "2026-08-18", "mes": "Agosto", "fornecedor": "MG Vidros Automotivos", "fornecedor_raw": "MG VIDROS AUTOMOTIVOS LTDA NF 686.414", "nf": "NF 686.414", "servico": "TROCA DE PARABRISA", "categoria": "Vidros & Acessórios", "macro_tipo": "Manutenção", "is_manutencao": true, "is_pecas": false, "is_combustivel": false, "placa": "RPA-2C65", "setor": "LOGISTICA", "valor": 625.0}];
+
+    // Storage Key
+    const STORAGE_KEY = 'fleet_logistics_records_v3';
+
+    let currentRecords = [];
+
+    // Chart references
+    let chartEvolucao = null;
+    let chartCategorias = null;
+    let chartFornecedoresGeral = null;
+    let chartFornecedoresPecas = null;
+
+    // Currency Formatter
+    function formatBRL(val) {
+      return (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // Compact Formatter for DataLabels (e.g. R$ 228k, R$ 1.035M)
+    function formatCompactBRL(val) {
+      if (val >= 1000000) {
+        return 'R$ ' + (val / 1000000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'M';
+      }
+      if (val >= 1000) {
+        return 'R$ ' + (val / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'k';
+      }
+      return 'R$ ' + val.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // ==========================================
+    // PARSING & NORMALIZATION ENGINE (100% ROBUST)
+    // ==========================================
+
+    function cleanSupplierName(rawName) {
+      if (!rawName) return "NÃO INFORMADO";
+      const s = String(rawName).trim();
+      const sUp = s.toUpperCase();
+
+      if (sUp.includes("MAIS DIESEL")) return "Mais Diesel Transportes";
+      if (sUp.includes("CAVALO MARINHO")) return "Transp. Diesel Cavalo Marinho";
+      if (sUp.includes("EXTRELA")) return "Extrela Transportador";
+      if (sUp.includes("BB SEGURO")) return "BB Seguro Auto";
+      if (sUp.includes("BRADESCO")) return "Bradesco Seguros";
+      if (sUp.includes("IPVA") || sUp.includes("LICENCIAMENTO")) return "Detran / Sefaz (IPVA & Licenciamento)";
+      if (sUp.includes("AILTON DIESEL")) return "Ailton Diesel Oficina Mecânica";
+      if (sUp.includes("FEIRA AUTO PARTS")) return "Feira Auto Parts Truck Center";
+      if (sUp.includes("MINAS PNEUS")) return "Minas Pneus Oficina Automotiva";
+      if (sUp.includes("RODOBENS")) return "Rodobens Veículos Comerciais";
+      if (sUp.includes("CLARA MOLAS")) return "Clara Molas Comércio e Serviços";
+      if (sUp.includes("BRAVO CAMINHOES") || sUp.includes("BRAVO CAMINH")) return "Bravo Caminhões e Empreendimentos";
+      if (sUp.includes("NRD") || sUp.includes("NORDESTE DISTRIB")) return "NRD Nordeste Distribuidora de Peças";
+      if (sUp.includes("WL MOLAS")) return "WL Molas e Mecânica";
+      if (sUp.includes("TOP MOLAS")) return "Top Molas Truck Service";
+      if (sUp.includes("PLANETIS")) return "Planetis Tecnologia";
+      if (sUp.includes("DUNAX")) return "Dunax Lubrificantes";
+      if (sUp.includes("THERMOVALL")) return "Thermovall Refrigeração Industrial";
+      if (sUp.includes("JACUIPE AUTO")) return "Jacuípe Auto Peças";
+      if (sUp.includes("TLS COMERCIO")) return "TLS Comércio de Peças";
+      if (sUp.includes("RIACHAO PNEUS")) return "Riachão Pneus";
+      if (sUp.includes("A L COMERCIO")) return "A L Comércio e Serviços de Molas";
+      if (sUp.includes("VOLVO")) return "Volvo do Brasil Veículos";
+      if (sUp.includes("REINAN VITOR")) return "Reinan Vitor Cana Brasil";
+      if (sUp.includes("TELERISCO")) return "Telerisco Gerenciamento de Risco";
+      if (sUp.includes("ALVOS")) return "Alvos Monitoramento e Soluções";
+      if (sUp.includes("NORDESTE TACOGRAFO") || sUp.includes("NORDESTE TACGRAFO")) return "Nordeste Tacógrafo";
+      if (sUp.includes("NORDESTE GUINCHO")) return "Nordeste Guinchos e Locações";
+      if (sUp.includes("GIL BATERIA") || sUp.includes("GIDIVALDO")) return "Gil Baterias e Radiadores";
+      if (sUp.includes("GPRAGAS")) return "GPragas Dedetização e Higienização";
+      if (sUp.includes("TMP COMER")) return "TMP Comércio de Peças Automotivas";
+      if (sUp.includes("CVP")) return "CVP Comércio de Vidros e Peças";
+      if (sUp.includes("MEYOR")) return "Meyor's do Brasil";
+      if (sUp.includes("CAIO PECAS") || sUp.includes("CAIO PEÇAS")) return "Caio Peças e Locação";
+      if (sUp.includes("MG VIDROS")) return "MG Vidros Automotivos";
+      if (sUp.includes("JOAO ITALO")) return "João Ítalo (Manut. Baú)";
+      if (sUp.includes("JOSIEL")) return "Josiel Bispo de Oliveira";
+      if (sUp.includes("RUBENS")) return "Rubens Martins Gomes";
+      if (sUp.includes("LUCAS OLIVEIRA")) return "Lucas Oliveira Miranda";
+      if (sUp.includes("BRAZMAX")) return "Brazmax Comércio de Produtos";
+      if (sUp.includes("IRRIGAVOLT")) return "Irrigavolt Materiais de Construção";
+      if (sUp.includes("CORDEIRO")) return "Cordeiro e Oliveira Suprimentos";
+
+      const clean = s.replace(/-NF-.*$/i, '').trim();
+      return clean || sUp;
+    }
+
+    function extractInvoice(rawName) {
+      if (!rawName) return "-";
+      const s = String(rawName);
+      const m = s.match(/(?:NF[S\s\.-]*[:\s]?\s*)([0-9\.,/\sE]+)/i);
+      return m ? m[0].trim() : "-";
+    }
+
+    function categorizeExpenseJS(servico, fornecedor) {
+      const serv = String(servico || "").toUpperCase();
+      const forn = String(fornecedor || "").toUpperCase();
+
+      if (serv.includes("DIESEL") || serv.includes("OLEO DIESEL") || serv.includes("ÓLEO DIESEL")) {
+        return { categoria: "Combustível (Diesel)", macro_tipo: "Operacional", is_combustivel: true, is_pecas: false, is_manutencao: false };
+      }
+      if ((forn.includes("MAIS DIESEL") || forn.includes("CAVALO MARINHO") || forn.includes("EXTRELA")) && !serv.includes("ARLA")) {
+        return { categoria: "Combustível (Diesel)", macro_tipo: "Operacional", is_combustivel: true, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("IPVA") || serv.includes("LICENCIAMENTO") || forn.includes("IPVA") || forn.includes("LICENCIAMENTO")) {
+        return { categoria: "Impostos & IPVA", macro_tipo: "Tributário", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("SEGURO") || forn.includes("TELERISCO") || forn.includes("BRADESCO") || forn.includes("BB SEGURO")) {
+        return { categoria: "Seguros & Riscos", macro_tipo: "Seguros", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("STARLINK") || serv.includes("RASTREAMENTO") || serv.includes("MONITORAMENTO") || forn.includes("PLANETIS") || forn.includes("ALVOS") || serv.includes("MATERIAIS  MONITORAMENTO")) {
+        return { categoria: "Rastreamento & Telecom", macro_tipo: "Tecnologia", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("PNEU") || forn.includes("MINAS PNEUS") || forn.includes("RIACHAO PNEUS") || serv.includes("ALINHAMENTO") || serv.includes("BALANCEAMENTO")) {
+        return { categoria: "Pneus & Geometria", macro_tipo: "Manutenção", is_combustivel: false, is_pecas: false, is_manutencao: true };
+      }
+
+      if (serv.includes("BAU") || serv.includes("BAÚ") || forn.includes("THERMOVALL") || forn.includes("JOAO ITALO")) {
+        return { categoria: "Refrigeração & Baú", macro_tipo: "Manutenção", is_combustivel: false, is_pecas: false, is_manutencao: true };
+      }
+
+      if (serv.includes("ARLA") || serv.includes("LUBRIFICANTE") || serv.includes("OLEO MOTOR") || forn.includes("DUNAX") || forn.includes("MEYOR")) {
+        return { categoria: "Arla 32 & Lubrificantes", macro_tipo: "Insumos", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("TACOGRAFO") || serv.includes("TACÓGRAFO") || serv.includes("AFERIÇÃO") || forn.includes("GPRAGAS") || serv.includes("DEDETIZAÇÃO") || forn.includes("HIGIENIZAÇÃO")) {
+        return { categoria: "Conformidade & Laudos", macro_tipo: "Operacional", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("GUINCHO") || forn.includes("GUINCHO")) {
+        return { categoria: "Socorro & Guincho", macro_tipo: "Operacional", is_combustivel: false, is_pecas: false, is_manutencao: false };
+      }
+
+      if (serv.includes("VIDRO") || serv.includes("PARABRISA") || forn.includes("CVP") || forn.includes("MG VIDROS")) {
+        return { categoria: "Vidros & Acessórios", macro_tipo: "Manutenção", is_combustivel: false, is_pecas: false, is_manutencao: true };
+      }
+
+      if (serv.includes("PEÇA") || serv.includes("PECAS") || serv.includes("MOLA") || serv.includes("EMBREAGEM") || serv.includes("FAROL") || serv.includes("FECHADURA") || serv.includes("BATERIA") || serv.includes("RADIADOR") || serv.includes("SENSOR") || serv.includes("CONECTOR") || serv.includes("FILTRO") || serv.includes("RETROVISOR")) {
+        return { categoria: "Peças de Reposição", macro_tipo: "Manutenção", is_combustivel: false, is_pecas: true, is_manutencao: true };
+      }
+
+      if (serv.includes("SERVIÇO") || serv.includes("SERV") || serv.includes("PLANO DE SERVIÇOS") || serv.includes("SOLDA") || serv.includes("ELETRICA") || serv.includes("ELÉTRICA") || serv.includes("MECANICO")) {
+        return { categoria: "Serviços Mecânicos", macro_tipo: "Manutenção", is_combustivel: false, is_pecas: false, is_manutencao: true };
+      }
+
+      return { categoria: "Outras Despesas", macro_tipo: "Operacional", is_combustivel: false, is_pecas: false, is_manutencao: false };
+    }
+
+    function normalizeMonthJS(rawSheetName, rawDate) {
+      const s = String(rawSheetName || "").toUpperCase();
+      if (s.includes("JUN")) return "Junho";
+      if (s.includes("JUL")) return "Julho";
+      if (s.includes("AGO") || s.includes("AUG")) return "Agosto";
+      if (s.includes("SET") || s.includes("SEP")) return "Setembro";
+      if (s.includes("OUT") || s.includes("OCT")) return "Outubro";
+      if (s.includes("NOV")) return "Novembro";
+      if (s.includes("DEZ") || s.includes("DEC")) return "Dezembro";
+      if (s.includes("JAN")) return "Janeiro";
+      if (s.includes("FEV") || s.includes("FEB")) return "Fevereiro";
+      if (s.includes("MAR")) return "Março";
+      if (s.includes("ABR") || s.includes("APR")) return "Abril";
+      if (s.includes("MAI") || s.includes("MAY")) return "Maio";
+
+      if (rawDate) {
+        const dStr = String(rawDate);
+        if (dStr.includes("-06-") || dStr.includes("/06/") || dStr.includes("/6/")) return "Junho";
+        if (dStr.includes("-07-") || dStr.includes("/07/") || dStr.includes("/7/")) return "Julho";
+        if (dStr.includes("-08-") || dStr.includes("/08/") || dStr.includes("/8/")) return "Agosto";
+      }
+      return "Geral";
+    }
+
+    function extractPlateJS(servico, fornecedor, rawPlaca) {
+      if (rawPlaca && String(rawPlaca).trim() && String(rawPlaca).trim().toLowerCase() !== "nan" && String(rawPlaca).trim().length >= 7) {
+        return String(rawPlaca).trim().toUpperCase();
+      }
+      const text = (String(servico || "") + " " + String(fornecedor || "")).toUpperCase();
+      const m = text.match(/\b([A-Z]{3}[- ]?[0-9][A-Z0-9][0-9]{2})\b/);
+      if (m) {
+        return m[1].replace(" ", "-");
+      }
+      return "FROTA GERAL";
+    }
+
+    function formatDateToISO(val, mesRef) {
+      if (!val) {
+        const m = mesRef === 'Junho' ? '06' : (mesRef === 'Julho' ? '07' : '08');
+        return `2026-${m}-01`;
+      }
+      if (val instanceof Date) {
+        let y = val.getFullYear();
+        if (y === 2006) y = 2026;
+        return `${y}-${String(val.getMonth()+1).padStart(2,'0')}-${String(val.getDate()).padStart(2,'0')}`;
+      }
+      const s = String(val).trim();
+      if (s === '03/0/2026') return '2026-07-03';
+      if (s === '22/07/026') return '2026-07-22';
+      if (s === '21/072026') return '2026-07-21';
+      if (s.includes('/')) {
+        const p = s.split('/');
+        if (p.length === 3) {
+          let y = p[2].trim();
+          if (y.length === 2) y = '20' + y;
+          return `${y}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
+        }
+      }
+      return s.substring(0, 10);
+    }
+
+    // ==========================================
+    // STORAGE MANAGEMENT (PERSISTENCE)
+    // ==========================================
+
+    function loadRecordsFromStorage() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            currentRecords = parsed;
+            document.getElementById('storageBadge').textContent = 'Base Carregada do Navegador';
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Erro ao ler localStorage:', e);
+      }
+
+      // Fallback to default audited dataset
+      currentRecords = [...AUDITED_DEFAULT_RECORDS];
+      saveRecordsToStorage();
+      document.getElementById('storageBadge').textContent = 'Base Auditada Padrão';
+    }
+
+    function saveRecordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentRecords));
+        localStorage.setItem('fleet_last_updated', new Date().toISOString());
+      } catch (e) {
+        console.warn('Erro ao salvar no localStorage:', e);
+      }
+    }
+
+    function restoreDefaultData() {
+      if (confirm('Deseja restaurar a base padrão de 158 lançamentos auditados (R$ 1.035.315,10)?')) {
+        currentRecords = [...AUDITED_DEFAULT_RECORDS];
+        saveRecordsToStorage();
+        document.getElementById('storageBadge').textContent = 'Base Auditada Restaurada';
+        populateDropdowns();
+        renderDashboard();
+      }
+    }
+
+    // ==========================================
+    // THEME MANAGEMENT
+    // ==========================================
+
+    function initTheme() {
+      const isDark = localStorage.getItem('executive_theme') !== 'light';
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeLabel').textContent = 'Modo Claro';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('themeLabel').textContent = 'Modo Escuro';
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        localStorage.setItem('executive_theme', 'light');
+        document.getElementById('themeLabel').textContent = 'Modo Escuro';
+      } else {
+        html.classList.add('dark');
+        localStorage.setItem('executive_theme', 'dark');
+        document.getElementById('themeLabel').textContent = 'Modo Claro';
+      }
+      renderDashboard();
+    }
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    // Populate dropdowns dynamically based on currentRecords
+    function populateDropdowns() {
+      // Months
+      const uniqueMonths = Array.from(new Set(currentRecords.map(r => r.mes))).filter(Boolean);
+      const monthSelect = document.getElementById('filterMonth');
+      monthSelect.innerHTML = '<option value="ALL">Todas as Competências (' + uniqueMonths.join(', ') + ')</option>' +
+        uniqueMonths.map(m => `<option value="${m}">${m}</option>`).join('');
+
+      // Suppliers
+      const suppliers = Array.from(new Set(currentRecords.map(r => r.fornecedor))).filter(Boolean).sort();
+      const selSupp = document.getElementById('filterSupplier');
+      selSupp.innerHTML = '<option value="ALL">Todos os Fornecedores (' + suppliers.length + ')</option>' + 
+        suppliers.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      // Categories
+      const categories = Array.from(new Set(currentRecords.map(r => r.categoria))).filter(Boolean).sort();
+      const selCat = document.getElementById('filterCategory');
+      selCat.innerHTML = '<option value="ALL">Todas as Categorias (' + categories.length + ')</option>' + 
+        categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      // Header Period Text
+      document.getElementById('periodText').textContent = 'Competências: ' + uniqueMonths.join(' • ');
+    }
+
+    // Filter Engine
+    function getFilteredData() {
+      const mes = document.getElementById('filterMonth').value;
+      const macro = document.getElementById('filterMacroType').value;
+      const forn = document.getElementById('filterSupplier').value;
+      const cat = document.getElementById('filterCategory').value;
+      const q = document.getElementById('filterSearch').value.toLowerCase().trim();
+
+      return currentRecords.filter(r => {
+        if (mes !== 'ALL' && r.mes !== mes) return false;
+        
+        if (macro === 'MANUTENCAO_TOTAL' && !r.is_manutencao) return false;
+        if (macro === 'PECAS_ONLY' && !r.is_pecas) return false;
+        if (macro === 'COMBUSTIVEL' && !r.is_combustivel) return false;
+        if (macro === 'ENCARGOS' && r.macro_tipo !== 'Tributário' && r.macro_tipo !== 'Seguros') return false;
+        if (macro === 'TECH' && r.macro_tipo !== 'Tecnologia') return false;
+
+        if (forn !== 'ALL' && r.fornecedor !== forn) return false;
+        if (cat !== 'ALL' && r.categoria !== cat) return false;
+
+        if (q) {
+          const term = `${r.fornecedor} ${r.fornecedor_raw} ${r.servico} ${r.placa} ${r.nf} ${r.categoria}`.toLowerCase();
+          if (!term.includes(q)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    // Update KPIs
+    function updateKPIs(data) {
+      const totalGeral = data.reduce((acc, r) => acc + r.valor, 0);
+      const totalManut = data.filter(r => r.is_manutencao).reduce((acc, r) => acc + r.valor, 0);
+      const countManut = data.filter(r => r.is_manutencao).length;
+      const totalPecas = data.filter(r => r.is_pecas).reduce((acc, r) => acc + r.valor, 0);
+      const totalComb = data.filter(r => r.is_combustivel).reduce((acc, r) => acc + r.valor, 0);
+
+      document.getElementById('kpiTotalGeral').textContent = formatBRL(totalGeral);
+      document.getElementById('kpiCountRegistros').textContent = data.length;
+      const ticketMedio = data.length > 0 ? totalGeral / data.length : 0;
+      document.getElementById('kpiTicketMedio').textContent = `Méd: ${formatCompactBRL(ticketMedio)}`;
+
+      document.getElementById('kpiTotalManutencao').textContent = formatBRL(totalManut);
+      document.getElementById('kpiCountManutencao').textContent = `${countManut} eventos`;
+      const pctManut = totalGeral > 0 ? ((totalManut / totalGeral) * 100).toFixed(1) : 0;
+      document.getElementById('kpiPctManutencaoBadge').textContent = `${pctManut}% Share`;
+      document.getElementById('kpiBarManutencao').style.width = `${Math.min(100, pctManut)}%`;
+
+      document.getElementById('kpiTotalPecas').textContent = formatBRL(totalPecas);
+      const pctPecasTotal = totalGeral > 0 ? ((totalPecas / totalGeral) * 100).toFixed(1) : 0;
+      document.getElementById('kpiPctPecasBadge').textContent = `${pctPecasTotal}% Total`;
+      document.getElementById('kpiBarPecas').style.width = `${Math.min(100, pctPecasTotal)}%`;
+
+      document.getElementById('kpiTotalCombustivel').textContent = formatBRL(totalComb);
+      const pctComb = totalGeral > 0 ? ((totalComb / totalGeral) * 100).toFixed(1) : 0;
+      document.getElementById('kpiPctCombustivelBadge').textContent = `${pctComb}% Total`;
+      document.getElementById('kpiBarCombustivel').style.width = `${Math.min(100, pctComb)}%`;
+
+      // Top Supplier
+      const suppTotals = {};
+      data.forEach(r => {
+        suppTotals[r.fornecedor] = (suppTotals[r.fornecedor] || 0) + r.valor;
+      });
+      let topName = 'Nenhum lançamento';
+      let topVal = 0;
+      Object.entries(suppTotals).forEach(([name, val]) => {
+        if (val > topVal) {
+          topVal = val;
+          topName = name;
+        }
+      });
+      document.getElementById('kpiTopFornecedorNome').textContent = topName;
+      document.getElementById('kpiTopFornecedorNome').title = topName;
+      document.getElementById('kpiTopFornecedorValor').textContent = formatBRL(topVal);
+      const topPct = totalGeral > 0 ? ((topVal / totalGeral) * 100).toFixed(1) : 0;
+      document.getElementById('kpiTopFornecedorPct').textContent = `${topPct}% Share`;
+      document.getElementById('kpiBarTopFornecedor').style.width = `${Math.min(100, topPct)}%`;
+
+      document.getElementById('footerTotal').textContent = `Total Filtrado: ${formatBRL(totalGeral)}`;
+    }
+
+    // Update Charts (Fixed Dynamic Month Aggregation & DataLabels)
+    function updateCharts(data) {
+      const dark = isDarkMode();
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const textMuted = dark ? '#94a3b8' : '#64748b';
+      const gridColor = dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+
+      // 1. Dynamic Month Aggregation
+      const availableMonths = Array.from(new Set(currentRecords.map(r => r.mes))).filter(Boolean);
+      const monthOrderRef = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+      availableMonths.sort((a, b) => {
+        const idxA = monthOrderRef.indexOf(a);
+        const idxB = monthOrderRef.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        return a.localeCompare(b);
+      });
+
+      const monthSums = {};
+      availableMonths.forEach(m => { monthSums[m] = 0; });
+      data.forEach(r => {
+        if (monthSums[r.mes] !== undefined) {
+          monthSums[r.mes] += r.valor;
+        } else {
+          monthSums[r.mes] = (monthSums[r.mes] || 0) + r.valor;
+        }
+      });
+
+      const monthLabels = Object.keys(monthSums);
+      const monthValues = Object.values(monthSums);
+
+      if (chartEvolucao) chartEvolucao.destroy();
+      chartEvolucao = new Chart(document.getElementById('chartEvolucao'), {
+        type: 'bar',
+        data: {
+          labels: monthLabels.map(m => m + ' / 2026'),
+          datasets: [
+            {
+              type: 'line',
+              label: 'Tendência',
+              data: monthValues,
+              borderColor: dark ? '#f1f5f9' : '#0f172a',
+              borderWidth: 2.5,
+              pointBackgroundColor: dark ? '#f1f5f9' : '#0f172a',
+              pointRadius: 5,
+              tension: 0.2,
+              datalabels: { display: false }
+            },
+            {
+              type: 'bar',
+              label: 'Despesa Mensal (R$)',
+              data: monthValues,
+              backgroundColor: dark ? 'rgba(13, 148, 136, 0.65)' : 'rgba(13, 148, 136, 0.85)',
+              borderColor: '#0d9488',
+              borderWidth: 1.5,
+              borderRadius: 8,
+              datalabels: {
+                anchor: 'end',
+                align: 'top',
+                offset: 6,
+                color: textColor,
+                font: { family: 'JetBrains Mono', weight: '700', size: 12 },
+                formatter: function(value) {
+                  return formatBRL(value);
+                }
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { top: 28, bottom: 5, left: 10, right: 10 }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) { return `${ctx.dataset.label}: ${formatBRL(ctx.raw)}`; }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { weight: '700', size: 12 } }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textMuted,
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: function(v) { return formatCompactBRL(v); }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Chart Composição de Custos por Categoria (Consolidado Top 5 + Demais)
+      const catMap = {};
+      data.forEach(r => {
+        catMap[r.categoria] = (catMap[r.categoria] || 0) + r.valor;
+      });
+      const sortedAllCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      
+      let finalCats = [];
+      let otherSum = 0;
+      sortedAllCats.forEach((item, idx) => {
+        if (idx < 5) {
+          finalCats.push({ label: item[0], value: item[1] });
+        } else {
+          otherSum += item[1];
+        }
+      });
+      if (otherSum > 0) {
+        finalCats.push({ label: 'Demais Despesas Operacionais', value: otherSum });
+      }
+
+      const totalFiltro = data.reduce((a, b) => a + b.valor, 0);
+      const paletteColors = ['#e11d48', '#d97706', '#4f46e5', '#7c3aed', '#0891b2', '#64748b'];
+
+      // Render Clean Custom Legend on the side
+      const legendBox = document.getElementById('categoryLegendContainer');
+      legendBox.innerHTML = finalCats.map((item, idx) => {
+        const pct = totalFiltro > 0 ? ((item.value / totalFiltro) * 100).toFixed(1) : 0;
+        const color = paletteColors[idx % paletteColors.length];
+        return `
+          <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-corporate-800/70 border border-slate-200/80 dark:border-slate-800 flex flex-col gap-1">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 truncate pr-2">
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${color}"></span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate" title="${item.label}">${item.label}</span>
+              </div>
+              <span class="font-mono font-bold text-slate-900 dark:text-white flex-shrink-0">${pct}%</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+              <span>${formatBRL(item.value)}</span>
+              <div class="w-20 bg-slate-200 dark:bg-slate-700 h-1 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${color}"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (chartCategorias) chartCategorias.destroy();
+      chartCategorias = new Chart(document.getElementById('chartCategorias'), {
+        type: 'doughnut',
+        data: {
+          labels: finalCats.map(c => c.label),
+          datasets: [{
+            data: finalCats.map(c => c.value),
+            backgroundColor: paletteColors.slice(0, finalCats.length),
+            borderWidth: dark ? 2 : 1.5,
+            borderColor: dark ? '#0f172a' : '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#ffffff',
+              font: { family: 'JetBrains Mono', weight: '700', size: 11 },
+              formatter: function(value) {
+                const p = totalFiltro > 0 ? (value / totalFiltro * 100) : 0;
+                return p >= 6 ? p.toFixed(0) + '%' : '';
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const p = totalFiltro > 0 ? ((ctx.raw / totalFiltro) * 100).toFixed(1) : 0;
+                  return ` ${ctx.label}: ${formatBRL(ctx.raw)} (${p}%)`;
+                }
+              }
+            }
+          },
+          cutout: '68%'
+        }
+      });
+
+      // 3. Chart Top Fornecedores Gerais (Horizontal Bar with DataLabels)
+      const fornGeneral = {};
+      data.forEach(r => {
+        fornGeneral[r.fornecedor] = (fornGeneral[r.fornecedor] || 0) + r.valor;
+      });
+      const top6Geral = Object.entries(fornGeneral).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+      if (chartFornecedoresGeral) chartFornecedoresGeral.destroy();
+      chartFornecedoresGeral = new Chart(document.getElementById('chartFornecedoresGeral'), {
+        type: 'bar',
+        data: {
+          labels: top6Geral.map(item => item[0]),
+          datasets: [{
+            data: top6Geral.map(item => item[1]),
+            backgroundColor: dark ? 'rgba(13, 148, 136, 0.75)' : 'rgba(13, 148, 136, 0.9)',
+            borderRadius: 6,
+            datalabels: {
+              anchor: 'end',
+              align: 'right',
+              offset: 6,
+              color: textColor,
+              font: { family: 'JetBrains Mono', weight: '700', size: 11 },
+              formatter: function(v) { return formatCompactBRL(v); }
+            }
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { right: 75, left: 10, top: 10, bottom: 5 }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: function(ctx) { return ` Total: ${formatBRL(ctx.raw)}`; } }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textMuted,
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: function(v) { return formatCompactBRL(v); }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { weight: '700', size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 4. Chart Top Fornecedores de Peças (Horizontal Bar with DataLabels)
+      const fornPecas = {};
+      data.filter(r => r.is_pecas || r.categoria.includes('Peças') || r.categoria.includes('Pneus')).forEach(r => {
+        fornPecas[r.fornecedor] = (fornPecas[r.fornecedor] || 0) + r.valor;
+      });
+      const top6Pecas = Object.entries(fornPecas).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+      if (chartFornecedoresPecas) chartFornecedoresPecas.destroy();
+      chartFornecedoresPecas = new Chart(document.getElementById('chartFornecedoresPecas'), {
+        type: 'bar',
+        data: {
+          labels: top6Pecas.map(item => item[0]),
+          datasets: [{
+            data: top6Pecas.map(item => item[1]),
+            backgroundColor: dark ? 'rgba(217, 119, 6, 0.75)' : 'rgba(217, 119, 6, 0.9)',
+            borderRadius: 6,
+            datalabels: {
+              anchor: 'end',
+              align: 'right',
+              offset: 6,
+              color: textColor,
+              font: { family: 'JetBrains Mono', weight: '700', size: 11 },
+              formatter: function(v) { return formatCompactBRL(v); }
+            }
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { right: 75, left: 10, top: 10, bottom: 5 }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: function(ctx) { return ` Peças: ${formatBRL(ctx.raw)}`; } }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textMuted,
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: function(v) { return formatCompactBRL(v); }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: textColor, font: { weight: '700', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Update Audit Table
+    function updateTable(data) {
+      const tbody = document.getElementById('tableBody');
+      document.getElementById('tableCountBadge').textContent = `${data.length} / ${currentRecords.length}`;
+
+      tbody.innerHTML = data.map(row => {
+        let catBadge = 'bg-slate-100 text-slate-700 dark:bg-corporate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700';
+        if (row.is_combustivel) catBadge = 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50';
+        else if (row.is_pecas) catBadge = 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50';
+        else if (row.is_manutencao) catBadge = 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/50';
+        else if (row.macro_tipo === 'Tributário' || row.macro_tipo === 'Seguros') catBadge = 'bg-purple-50 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50';
+
+        let dStr = row.data;
+        if (dStr && dStr.includes('-')) {
+          const p = dStr.split('-');
+          if (p.length === 3) dStr = `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-corporate-800/50 transition-colors">
+            <td class="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">${dStr}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-corporate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                ${row.mes}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono font-bold text-slate-900 dark:text-teal-400 whitespace-nowrap">
+              ${row.placa !== 'FROTA GERAL' ? row.placa : '<span class="text-slate-400 font-normal">FROTA GERAL</span>'}
+            </td>
+            <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100 max-w-xs truncate" title="${row.fornecedor_raw}">
+              ${row.fornecedor}
+            </td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-sm truncate" title="${row.servico}">
+              ${row.servico}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-0.5 rounded text-[10px] font-bold ${catBadge}">
+                ${row.categoria}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono text-[10px] text-slate-400">${row.nf}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+              ${formatBRL(row.valor)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Master Render
+    function renderDashboard() {
+      const filtered = getFilteredData();
+      updateKPIs(filtered);
+      updateCharts(filtered);
+      updateTable(filtered);
+    }
+
+    function applyFilters() {
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('filterMonth').value = 'ALL';
+      document.getElementById('filterMacroType').value = 'ALL';
+      document.getElementById('filterSupplier').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      renderDashboard();
+    }
+
+    // ==========================================
+    // EXCEL DYNAMIC UPLOAD (WITH PERSISTENCE)
+    // ==========================================
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          
+          let parsedRows = [];
+          workbook.SheetNames.forEach(sheetName => {
+            const ws = workbook.Sheets[sheetName];
+            const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            const mesName = normalizeMonthJS(sheetName, null);
+            
+            json.forEach((r) => {
+              const keys = Object.keys(r);
+              const findK = (...names) => keys.find(k => names.some(n => k.toLowerCase().trim().includes(n)));
+              
+              const kData = findK('data', 'date', 'dia');
+              const kForn = findK('fornecedor', 'prestador', 'empresa');
+              const kVal  = findK('valor', 'total', 'preco', 'custo', 'vlr');
+              const kServ = findK('serviço', 'servico', 'item', 'descricao', 'descrição', 'peça', 'peca');
+              const kPlaca = findK('placa', 'veiculo', 'carro');
+              const kSetor = findK('setor', 'area');
+
+              // Skip summary / total row
+              const valData = String(r[kData] || '').toLowerCase();
+              if (valData.includes('total') || !r[kVal]) return;
+
+              let numVal = typeof r[kVal] === 'number' ? r[kVal] : parseFloat(String(r[kVal] || '0').replace('R$', '').replace(/\./g, '').replace(',', '.').trim()) || 0;
+              if (numVal === 0 && String(r[kVal]).trim() === '') return;
+
+              const rawForn = String(r[kForn] || '-').trim();
+              const rawServ = String(r[kServ] || '-').trim();
+              const rawPlaca = r[kPlaca] ? String(r[kPlaca]).trim() : '';
+
+              const fornLimpo = cleanSupplierName(rawForn);
+              const catInfo = categorizeExpenseJS(rawServ, rawForn);
+              const nfStr = extractInvoice(rawForn);
+              const finalPlaca = extractPlateJS(rawServ, rawForn, rawPlaca);
+              const finalDate = formatDateToISO(r[kData], mesName);
+
+              parsedRows.push({
+                id: parsedRows.length + 1,
+                data: finalDate,
+                mes: mesName,
+                fornecedor: fornLimpo,
+                fornecedor_raw: rawForn,
+                nf: nfStr,
+                servico: rawServ,
+                categoria: catInfo.categoria,
+                macro_tipo: catInfo.macro_tipo,
+                is_manutencao: catInfo.is_manutencao,
+                is_pecas: catInfo.is_pecas,
+                is_combustivel: catInfo.is_combustivel,
+                placa: finalPlaca,
+                setor: String(r[kSetor] || 'LOGÍSTICA').trim(),
+                valor: numVal
+              });
+            });
+          });
+
+          if (parsedRows.length > 0) {
+            currentRecords = parsedRows;
+            saveRecordsToStorage();
+            document.getElementById('storageBadge').textContent = 'Base Carregada & Salva no Navegador';
+            populateDropdowns();
+            renderDashboard();
+            alert(`Planilha importada com sucesso! ${parsedRows.length} registros consolidados e salvos no navegador.`);
+          } else {
+            alert('Não foram localizados registros válidos na planilha.');
+          }
+        } catch(err) {
+          console.error(err);
+          alert('Falha ao processar arquivo: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Boot
+    initTheme();
+    loadRecordsFromStorage();
+    populateDropdowns();
+    renderDashboard();
+  </script>
+</body>
+</html>
